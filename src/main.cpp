@@ -1,8 +1,6 @@
-#include <chrono>
 #include <iostream>
-#include <thread>
 
-#include <terminal_ctrl.hpp>
+#include "Board.hpp"
 
 int main()
 {

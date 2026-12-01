@@ -13,6 +13,7 @@ FetchContent_MakeAvailable(terminal_ctrl)
 add_executable(snake
     src/main.cpp
     src/Position.cpp
+    src/Board.cpp
 )
 
 target_compile_features(snake PRIVATE cxx_std_20)
