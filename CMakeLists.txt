@@ -14,6 +14,7 @@ add_executable(snake
     src/main.cpp
     src/Position.cpp
     src/Board.cpp
+    src/Snake.cpp
 )
 
 target_compile_features(snake PRIVATE cxx_std_20)
