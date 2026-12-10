@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <limits>
@@ -70,12 +71,19 @@ namespace
         return false;
     }
 
-    void draw(Board const& board, Snake const& snake, Position const& food)
+    void draw(Board const& board, Snake const& snake, Position const& food, std::optional<Position> const& freeze, int freeze_frames)
     {
         terminal_ctrl::clear_screen();
         terminal_ctrl::set_cursor_position(1, 1);
 
-        std::cout << "Score : " << snake.score << "  (Echap pour quitter)\n";
+        std::cout << "Score : " << snake.score;
+        if (freeze_frames > 0)
+        {
+            std::cout << "  Gele actif : " << freeze_frames << " frames";
+        }
+        std::cout << "  (Echap pour quitter)\n";
+
+        std::cout << "* : Gele\n";
 
         for (int y{0}; y < board.height; ++y)
         {
@@ -99,6 +107,10 @@ namespace
                 {
                     std::cout << '.';
                 }
+                else if (freeze && position == *freeze)
+                {
+                    std::cout << '*';
+                }
                 else
                 {
                     std::cout << ' ';
@@ -109,6 +121,34 @@ namespace
         }
 
         std::cout.flush();
+    }
+
+    std::optional<Position> spawn_freeze(Board const& board, Snake const& snake, Position const& food, std::mt19937& random_engine)
+    {
+        std::vector<Position> empty_positions;
+
+        for (int y{1}; y < board.height - 1; ++y)
+        {
+            for (int x{1}; x < board.width - 1; ++x)
+            {
+                Position position{x, y};
+
+                if (board.is_wall(position) || position == food || contains(snake.body, position))
+                {
+                    continue;
+                }
+
+                empty_positions.push_back(position);
+            }
+        }
+
+        if (empty_positions.empty())
+        {
+            return std::nullopt;
+        }
+
+        std::shuffle(empty_positions.begin(), empty_positions.end(), random_engine);
+        return empty_positions.front();
     }
 }
 
@@ -132,11 +172,15 @@ int main()
         return 0;
     }
 
+    std::optional<Position> freeze;
+    int freeze_frames{0};
+    int frame_counter{0};
+
     bool running{true};
 
     while (running)
     {
-        draw(board, snake, *food);
+        draw(board, snake, *food, freeze, freeze_frames);
 
         while (std::optional<terminal_ctrl::KeyCode> key{terminal_ctrl::get_key_non_blocking()})
         {
@@ -167,6 +211,17 @@ int main()
             break;
         }
 
+        ++frame_counter;
+
+        if (!freeze && frame_counter % 50 == 0)
+        {
+            std::uniform_int_distribution<int> chance{0, 99};
+            if (chance(random_engine) < 20)
+            {
+                freeze = spawn_freeze(board, snake, *food, random_engine);
+            }
+        }
+
         Position const next_head{snake.get_next_head()};
 
         if (board.is_wall(next_head))
@@ -176,7 +231,15 @@ int main()
         }
 
         bool const eats_food{next_head == *food};
-        snake.move(eats_food);
+        bool const eats_freeze{freeze && next_head == *freeze};
+
+        if (eats_freeze)
+        {
+            freeze_frames = 50;
+            freeze.reset();
+        }
+
+        snake.move(eats_food && freeze_frames == 0);
 
         if (snake.hits_self())
         {
@@ -194,6 +257,11 @@ int main()
                 running = false;
                 break;
             }
+        }
+
+        if (freeze_frames > 0)
+        {
+            --freeze_frames;
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(150));
