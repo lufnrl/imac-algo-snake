@@ -35,8 +35,11 @@ Position Snake::get_next_head() const
 
 void Snake::move(bool grow)
 {
-    Position next{get_next_head()};
+    move_to(get_next_head(), grow);
+}
 
+void Snake::move_to(Position next, bool grow)
+{
     body.insert(body.begin(), next);
 
     if (!grow)

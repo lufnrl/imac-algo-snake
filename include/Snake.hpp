@@ -23,6 +23,7 @@ struct Snake
 
     Position get_next_head() const;
     void move(bool grow = false);
+    void move_to(Position next, bool grow = false);
     void change_direction(Direction new_direction);
     bool hits_self() const;
 };
